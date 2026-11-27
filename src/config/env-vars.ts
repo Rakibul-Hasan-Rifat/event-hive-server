@@ -3,9 +3,14 @@ import path from "path";
 
 dotenv.config({path: path.join(process.cwd(), ".env")});
 
-const envVars = {
-    PORT: process.env.PORT,
-    DATABASE_URL: process.env.DATABASE_URL
-}
+type EnvVars = {
+    PORT: string;
+    DATABASE_URL: string;
+};
+
+const envVars: EnvVars = {
+    PORT: process.env.PORT as string,
+    DATABASE_URL: process.env.DATABASE_URL as string
+};
 
 export default envVars;
