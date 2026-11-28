@@ -24,6 +24,24 @@ const createUser: RequestHandler = async (req, res) => {
   }
 };
 
+const loginUser: RequestHandler = async (req, res) => {
+  try {
+    const result = await user_services.loginUser(req.body);
+    res.status(200).send({
+      success: true,
+      message: "Login successful",
+      data: { ...result },
+    });
+  } catch (error: any) {
+    res.status(401).send({
+      success: false,
+      message: error.message,
+      data: null,
+      error: error,
+    });
+  }
+};
+
 const getAllUsers: RequestHandler = async (req, res) => {
   try {
     const result = await user_services.getUsers();
@@ -43,6 +61,6 @@ const getAllUsers: RequestHandler = async (req, res) => {
   }
 };
 
-const user_controllers = { getAllUsers, createUser };
+const user_controllers = { getAllUsers, createUser, loginUser };
 
 export default user_controllers;
