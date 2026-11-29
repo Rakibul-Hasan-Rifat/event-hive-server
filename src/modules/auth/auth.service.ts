@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import pool from "../../config/db";
-import { IUser } from "./user.interface";
+import { IUser } from "./auth.interface";
 import envVars from "../../config/env-vars";
 
 const insertUserIntoDb = async (

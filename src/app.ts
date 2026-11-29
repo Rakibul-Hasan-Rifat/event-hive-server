@@ -1,10 +1,12 @@
 import express, { Application } from "express";
-import userRouter from "./modules/user/user.router";
+import userRouter from "./modules/auth/auth.router";
+import eventRouter from "./modules/event/event.route";
 
 const app: Application = express();
 
 app.use(express.json());
 app.use("/api/v1/auth", userRouter);
+app.use("/api/v1/events", eventRouter);
 
 app.get("/", (req, res) => {
   console.log("Hello World!");

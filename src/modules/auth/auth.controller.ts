@@ -1,5 +1,5 @@
 import { RequestHandler } from "express";
-import user_services from "./user.service";
+import user_services from "./auth.service";
 
 const createUser: RequestHandler = async (req, res) => {
   console.log("user controller", req.body);
