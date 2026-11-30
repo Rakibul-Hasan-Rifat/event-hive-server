@@ -19,46 +19,90 @@ const createEvent: RequestHandler = async (req, res) => {
   }
 };
 
-const getEvents : RequestHandler = async (req, res) => {
+const getEvents: RequestHandler = async (req, res) => {
   try {
-    const result = await event_services.getEventsFromDb()
-     res.status(200).send({
-            success: true,
-            message: "Events retrieved successfully",
-            data: result
-        })
+    const result = await event_services.getEventsFromDb();
+    res.status(200).send({
+      success: true,
+      message: "Events retrieved successfully",
+      data: result,
+    });
   } catch (error: any) {
     res.status(401).send({
-            success: false,
-            message: "Request is working as expected.",
-            error: {
-              massage: error.message,
-              stack: error.stack
-            }
-        })
+      success: false,
+      message: "Request is working as expected.",
+      error: {
+        massage: error.message,
+        stack: error.stack,
+      },
+    });
   }
+};
 
+const getEventById: RequestHandler = async (req, res) => {
+  try {
+    const result = await event_services.getSingleEventById(
+      parseInt(req.params.id as string),
+    );
 
-}
+    res.status(200).send({
+      success: true,
+      message: "Event retrieved successfully",
+      data: { ...result },
+    });
+  } catch (error: any) {
+    res.status(401).send({
+      success: false,
+      message: "Event retrieval is failed.",
+      error: error.message,
+    });
+  }
+};
 
-const getEventById : RequestHandler = async (req, res) => {
-    try {        
-        const result = await event_services.getSingleEventById(parseInt(req.params.id as string))
-    
-        res.status(200).send({
-            success: true,
-            message: "Event retrieved successfully",
-            data: { ...result }
-        })
-    } catch (error: any) {
-        res.status(401).send({
-            success: false,
-            message: "Event retrieval is failed.",
-            error: error.message            
-        })        
-    }
-}
+const updateEvent: RequestHandler = async (req, res) => {
+  try {
+    const result = await event_services.updateEventIntoDb(
+      parseInt(req.params.id as string),
+      req.body,
+    );
 
-const event_controllers = { createEvent, getEvents, getEventById };
+    res.status(200).send({
+      success: true,
+      message: "Event updated successfully",
+      data: result,
+    });
+  } catch (error: any) {
+    res.status(401).send({
+      success: false,
+      message: "Event-updation is failed.",
+      error: {
+        message: error.message,
+        stack: error.stack,
+      },
+    });
+  }
+};
+
+const deleteEvent: RequestHandler = async (req, res) => {
+  try {
+    const result = await event_services.deleteEventFromDb(
+      parseInt(req.params.id as string),
+    );
+
+    res.status(200).send({
+      success: true,
+      message: "Event deleted successfully",
+      data: result,
+    });
+  } catch (error) {}
+};
+
+const event_controllers = {
+  createEvent,
+  getEvents,
+  getEventById,
+  updateEvent,
+  deleteEvent,
+};
 
 export default event_controllers;
