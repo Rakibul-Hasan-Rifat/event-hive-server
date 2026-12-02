@@ -3,6 +3,7 @@ import IEvent from "../event/event.interface";
 import IBooking from "./booking.interface";
 
 const insertBookingIntoDb = async (
+  attendee_id: number,
   payload: Pick<IBooking, "event_id" | "tickets_booked">,
 ) => {
   const { event_id, tickets_booked } = payload;
@@ -20,10 +21,16 @@ const insertBookingIntoDb = async (
     };
   }
 
-  // check whether organizer and user are same
-  // if (event.organizer_id === req.user.id)
+  if (attendee_id === event.organizer_id) {
+    return {
+      success: false,
+      statusCode: 403,
+      message: "Organizer can't book his own event.",
+      data: null,
+    };
+  }
 
-  if (event.date < new Date()) {
+  if (new Date(event.date) < new Date()) {
     return {
       success: false,
       statusCode: 400,
@@ -47,12 +54,12 @@ const insertBookingIntoDb = async (
     await pool.query(
       `
             INSERT INTO bookings 
-                (event_id, attendee_id, tickets_booked, total_price, status) 
+                (event_id, attendee_id, tickets_booked, total_price) 
             VALUES 
-                ($1, $2, $3, $4, $5)
+                ($1, $2, $3, $4)
             RETURNING *
         `,
-      [event_id, 1, tickets_booked, total_price, "confirmed"],
+      [event_id, attendee_id, tickets_booked, total_price],
     )
   ).rows[0];
 
@@ -74,7 +81,7 @@ const insertBookingIntoDb = async (
   };
 };
 
-const getAllBookingsFromDb = async () => {
+const getBookingsFromDb = async (attendee_id: number) => {
   const response = await pool.query(
     `
             SELECT 
@@ -88,14 +95,16 @@ const getAllBookingsFromDb = async () => {
             FROM bookings b
             JOIN events e
             ON b.event_id = e.id
+            WHERE b.attendee_id = $1
+            ORDER BY created_at DESC
         `,
+    [attendee_id],
   );
 
   return response.rows;
 };
 
 const cancelBookingIntoDb = async (id: number) => {
-
   const booking: (IBooking & IEvent) | undefined = (
     await pool.query(
       `
@@ -150,27 +159,29 @@ const cancelBookingIntoDb = async (id: number) => {
     };
   }
 
-  const updated_event = (await pool.query(
-    `
+  const updated_event = (
+    await pool.query(
+      `
         UPDATE events 
         SET available_seats = available_seats + $1 
         WHERE id = $2
         RETURNING *
     `,
-    [updated_booking.tickets_booked, updated_booking.event_id],
-  )).rows[0];
+      [updated_booking.tickets_booked, updated_booking.event_id],
+    )
+  ).rows[0];
 
   return {
     success: true,
     statusCode: 200,
     message: "Booking cancelled successfully",
-    data: { booking: updated_booking, event: updated_event}
-  }
+    data: { booking: updated_booking, event: updated_event },
+  };
 };
 
 const booking_services = {
   insertBookingIntoDb,
-  getAllBookingsFromDb,
+  getBookingsFromDb,
   cancelBookingIntoDb,
 };
 

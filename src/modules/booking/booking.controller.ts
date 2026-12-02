@@ -1,9 +1,10 @@
 import { RequestHandler } from "express";
 import booking_services from "./booking.service";
+import { JwtPayload } from 'jsonwebtoken';
 
 const createBooking: RequestHandler = async (req, res) => {
   try {
-    const result = await booking_services.insertBookingIntoDb(req.body);
+    const result = await booking_services.insertBookingIntoDb((req.user as JwtPayload).id, req.body);
 
     res.status(result.statusCode).send({
       success: result.success,
@@ -20,7 +21,7 @@ const createBooking: RequestHandler = async (req, res) => {
 
 const getAllBookings: RequestHandler = async (req, res) => {
   try {
-    const result = await booking_services.getAllBookingsFromDb();
+    const result = await booking_services.getBookingsFromDb((req.user as JwtPayload).id);
 
     res.status(200).send({
       success: true,
@@ -32,8 +33,7 @@ const getAllBookings: RequestHandler = async (req, res) => {
       success: false,
       message: "No data retrieved",
       error: {
-        message: error.message,
-        stack: error.stack,
+        message: error.message
       },
     });
   }
