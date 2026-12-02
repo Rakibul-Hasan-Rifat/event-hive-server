@@ -1,9 +1,13 @@
 import { RequestHandler } from "express";
 import event_services from "./event.service";
+import { JwtPayload } from "jsonwebtoken";
 
 const createEvent: RequestHandler = async (req, res) => {
   try {
-    const result = await event_services.insertEventIntoDb(req.body);
+    const result = await event_services.insertEventIntoDb(
+      (req.user as JwtPayload).id,
+      req.body,
+    );
 
     res.status(201).send({
       success: true,
@@ -62,6 +66,7 @@ const getEventById: RequestHandler = async (req, res) => {
 const updateEvent: RequestHandler = async (req, res) => {
   try {
     const result = await event_services.updateEventIntoDb(
+      (req.user as JwtPayload).id,
       parseInt(req.params.id as string),
       req.body,
     );
@@ -86,13 +91,14 @@ const updateEvent: RequestHandler = async (req, res) => {
 const deleteEvent: RequestHandler = async (req, res) => {
   try {
     const result = await event_services.deleteEventFromDb(
+      (req.user as JwtPayload).id,
       parseInt(req.params.id as string),
     );
 
-    res.status(200).send({
-      success: true,
-      message: "Event deleted successfully",
-      data: result,
+    res.status(result.statusCode).send({
+      success: result.success,
+      message: result.message,
+      data: null,
     });
   } catch (error) {}
 };

@@ -1,7 +1,8 @@
-import express, { Application } from "express";
+import express, { Application, NextFunction } from "express";
 import userRouter from "./modules/auth/auth.router";
 import eventRouter from "./modules/event/event.route";
-import bookingRouter from "./modules/booking/route.booking";
+import bookingRouter from "./modules/booking/booking.route";
+import { Request, Response } from 'express';
 
 const app: Application = express();
 
@@ -17,5 +18,9 @@ app.get("/", (req, res) => {
     message: "Server is running successfully!",
   });
 });
+
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  res.status(400).send({success: false, message: err.message || "Internal Server Error"})
+})
 
 export default app;

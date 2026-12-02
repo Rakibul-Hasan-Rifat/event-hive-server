@@ -9,8 +9,6 @@ const insertUserIntoDb = async (
 ) => {
   const { name, email, password, role } = payload;
 
-  console.log("payload", payload);
-
   const hashedPassword = await bcrypt.hash(
     password,
     parseInt(envVars.BCRYPT_SALT),
@@ -48,7 +46,7 @@ const loginUser = async (payload: Pick<IUser, "email" | "password">) => {
   );
 
   if (!doesUserExist.rowCount) {
-    throw new Error("Invalid credentials!");
+    return { statusCode: 401, success: false, message: "Invalid credentials!" };
   }
 
   const user: IUser = doesUserExist.rows[0];
@@ -56,15 +54,14 @@ const loginUser = async (payload: Pick<IUser, "email" | "password">) => {
   const isPasswordMatched = await bcrypt.compare(password, user.password);
 
   if (!isPasswordMatched) {
-    throw new Error("Invalid credentials!");
+    return { statusCode: 401, success: false, message: "Invalid credentials!" };
   }
-
 
   const { password: _, ...passwordLessUser } = user;
 
-  const token = jwt.sign(passwordLessUser, envVars.ACCESS_TOKEN_SECRET)
+  const token = jwt.sign(passwordLessUser, envVars.ACCESS_TOKEN_SECRET);
 
-  return { token, user: { ...passwordLessUser } };
+  return { statusCode: 200, success: true, message: "Login successful", data: {token, user: { ...passwordLessUser }} };
 };
 
 const getUsers = async () => {

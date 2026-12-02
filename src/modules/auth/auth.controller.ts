@@ -27,10 +27,10 @@ const createUser: RequestHandler = async (req, res) => {
 const loginUser: RequestHandler = async (req, res) => {
   try {
     const result = await user_services.loginUser(req.body);
-    res.status(200).send({
-      success: true,
-      message: "Login successful",
-      data: { ...result },
+    res.status(result.statusCode).send({
+      success: result.success,
+      message: result.message,
+      data: { ...result.data },
     });
   } catch (error: any) {
     res.status(401).send({

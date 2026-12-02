@@ -1,7 +1,10 @@
 import pool from "../../config/db";
+import { BookingStatus } from "../../types/types";
+import IBooking from "../booking/booking.interface";
 import IEvent from "./event.interface";
 
 const insertEventIntoDb = async (
+  organizer_id: number,
   payload: Pick<
     IEvent,
     | "title"
@@ -32,7 +35,7 @@ const insertEventIntoDb = async (
       total_seats,
       total_seats,
       price,
-      1,
+      organizer_id,
     ],
   );
 
@@ -63,22 +66,35 @@ const getSingleEventById = async (id: number) => {
   return response.rows[0];
 };
 
-const updateEventIntoDb = async (id: number, payload: Partial<IEvent>) => {
-  const event = (await pool.query(`SELECT * FROM events WHERE id = $1`, [id]))
-    .rows[0];
+const updateEventIntoDb = async (
+  organizer_id: number,
+  event_id: number,
+  payload: Partial<IEvent>,
+) => {
+  const event: IEvent = (
+    await pool.query(`SELECT * FROM events WHERE id = $1`, [event_id])
+  ).rows[0];
 
-  if (!event) throw new Error("Not Found!");
+  if (!event) {
+    return {
+      success: false,
+      statusCode: 404,
+      message: "No event is found with this id.",
+      data: null,
+    };
+  }
 
-  const {
-    title,
-    description,
-    category,
-    date,
-    location,
-    price,
-    total_seats,
-    available_seats,
-  } = payload;
+  if (organizer_id !== event.organizer_id) {
+    return {
+      success: false,
+      statusCode: 403,
+      message: "The organizer of the event can update",
+      data: null,
+    };
+  }
+
+  const { title, description, category, date, location, price, total_seats } =
+    payload;
 
   console.log(payload);
 
@@ -92,7 +108,8 @@ const updateEventIntoDb = async (id: number, payload: Partial<IEvent>) => {
         date = COALESCE($4, e.date),
         location = COALESCE($5, e.location),
         total_seats = COALESCE($6, e.total_seats),
-        price = COALESCE($8, e.price)
+        price = COALESCE($7, e.price)
+      WHERE id = $8
       RETURNING *
     `,
     [
@@ -103,21 +120,77 @@ const updateEventIntoDb = async (id: number, payload: Partial<IEvent>) => {
       location || null,
       total_seats || null,
       price || null,
+      event_id,
     ],
   );
 
-  return response.rows[0];
+  return {
+    success: true,
+    statusCode: 200,
+    message: "Event updated successfully",
+    data: response.rows[0],
+  };
 };
 
-const deleteEventFromDb = async (id: number) => {
+const deleteEventFromDb = async (organizer_id: number, event_id: number) => {
+  const event: IEvent | undefined = (
+    await pool.query(
+      `
+      SELECT * FROM events WHERE id = $1
+    `,
+      [event_id],
+    )
+  ).rows[0];
+
+  if (!event) {
+    return {
+      success: false,
+      statusCode: 404,
+      message: "Event is not found to delete.",
+
+    };
+  }
+
+  if (organizer_id !== event.organizer_id) {
+    return {
+      success: false,
+      statusCode: 403,
+      message: "You are not authorized to delete this event.",
+
+    };
+  }
+
+  const booking: IBooking | undefined = (
+    await pool.query(
+      `
+      SELECT * FROM bookings WHERE event_id = $1 AND status = $2
+    `,
+      [event_id, BookingStatus.CONFIRMED],
+    )
+  ).rows[0];
+
+  if (booking) {
+    return {
+      success: false,
+      statusCode: 400,
+      message:
+        "Deletion of the event is failed because of having bookings of it",
+
+    };
+  }
+
   await pool.query(
     `
-      DELETE FROM event WHERE id = $1
+      DELETE FROM events WHERE id = $1
     `,
-    [id],
+    [event_id],
   );
 
-  return null;
+  return {
+    success: true,
+    statusCode: 200,
+    message: "Event deleted successfully",
+  };
 };
 
 const event_services = {

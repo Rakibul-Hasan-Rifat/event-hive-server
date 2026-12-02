@@ -1,6 +1,6 @@
 import pool from "../../config/db";
 import IEvent from "../event/event.interface";
-import IBooking from "./interface.booking";
+import IBooking from "./booking.interface";
 
 const insertBookingIntoDb = async (
   payload: Pick<IBooking, "event_id" | "tickets_booked">,
